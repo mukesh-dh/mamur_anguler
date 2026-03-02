@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, OnDestroy, ChangeDetectorRef, provideZonelessChangeDetection } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth-service';
@@ -33,7 +33,11 @@ export class VerifyOtp implements OnInit, OnDestroy {
   resendTimer = 60;
   timerInterval: any;
 
-  constructor(private authService: AuthService, private router: Router, private cdr: ChangeDetectorRef) { }
+  constructor(
+    private authService: AuthService,
+    private router: Router,
+    private cdr: ChangeDetectorRef
+  ) { }
 
   ngOnInit() {
     this.flow = (sessionStorage.getItem('otp_flow') as 'login' | 'forgot-password')
@@ -66,7 +70,6 @@ export class VerifyOtp implements OnInit, OnDestroy {
     this.otpValues[index] = input.value;
     this.hasOtpError = false;
 
-    // Auto-advance to next box
     if (input.value && index < 5) {
       document.getElementById(`otp-${index + 1}`)?.focus();
     }
@@ -92,12 +95,11 @@ export class VerifyOtp implements OnInit, OnDestroy {
       const input = document.getElementById(`otp-${i}`) as HTMLInputElement;
       if (input) input.value = char;
     });
-    // Focus last filled box
     const lastIndex = Math.min(pasted.length, 5);
     document.getElementById(`otp-${lastIndex}`)?.focus();
   }
 
-  // ── Submit (template uses onSubmit) ────────────────────────
+  // ── Submit ─────────────────────────────────────────────────
 
   onSubmit() {
     const otp = this.otpValues.join('');
@@ -112,12 +114,12 @@ export class VerifyOtp implements OnInit, OnDestroy {
     this.hasOtpError = false;
 
     if (this.flow === 'login') {
+      // ── Login flow ────────────────────────────────────────
       this.authService.verifyLoginOtp(this.userId, otp).subscribe({
         next: (res) => {
           this.isLoading = false;
           const subflow = sessionStorage.getItem('login_subflow');
 
-          // ── Active session: always go to dashboard ──────────
           if (subflow === 'active_session') {
             localStorage.setItem('token', res.token);
             localStorage.setItem('user', JSON.stringify(res.user));
@@ -128,7 +130,6 @@ export class VerifyOtp implements OnInit, OnDestroy {
             return;
           }
 
-          // ── No password: check backend response ─────────────
           if (res.password_set_required) {
             sessionStorage.setItem('set_password_user_id', res.user_id);
             this.clearLoginSession();
@@ -149,21 +150,10 @@ export class VerifyOtp implements OnInit, OnDestroy {
 
           try {
             const body = this.parseError(err);
-
             this.hasOtpError = true;
             this.errorMessage = body?.errors?.otp?.[0] || body?.message || 'Invalid OTP. Please try again.';
-
-            // Clear OTP boxes
-            this.otpValues = ['', '', '', '', '', ''];
-            ['otp-0', 'otp-1', 'otp-2', 'otp-3', 'otp-4', 'otp-5'].forEach(id => {
-              const el = document.getElementById(id) as HTMLInputElement;
-              if (el) el.value = '';
-            });
-            document.getElementById('otp-0')?.focus();
-            this.cdr.detectChanges();
-
+            this.clearOtpBoxes();
           } catch (e) {
-            // ✅ If anything above fails, Swal still fires
             Swal.fire({
               icon: 'error',
               title: 'Invalid OTP',
@@ -175,33 +165,60 @@ export class VerifyOtp implements OnInit, OnDestroy {
       });
 
     } else {
-      // ── Forgot password flow ────────────────────────────────
+      // ── Forgot Password flow ──────────────────────────────
       this.authService.verifyOtp(this.username, otp).subscribe({
         next: (res) => {
           this.isLoading = false;
-          sessionStorage.setItem('reset_token', res.reset_token);
-          sessionStorage.setItem('reset_user_id', res.user_id);
+
+          // ── DEV: log raw response so you can confirm field names ──
+          console.log('OTP verify response:', res);
+
+          // Support common API response shapes:
+          // { reset_token, user_id }
+          // { token, id }
+          // { data: { reset_token, user_id } }
+          const data = res?.data ?? res;
+          const token = data?.reset_token ?? data?.token ?? null;
+          const userId = data?.user_id ?? data?.id ?? null;
+
+          // Guard: ensure we received valid values
+          if (!token || !userId) {
+            console.error('Missing reset_token or user_id in response:', res);
+            Swal.fire({
+              icon: 'error',
+              title: 'Unexpected Error',
+              text: 'Could not retrieve reset credentials. Please try again.',
+              confirmButtonColor: '#d33'
+            });
+            return;
+          }
+
+          sessionStorage.setItem('reset_token', String(token));
+          sessionStorage.setItem('reset_user_id', String(userId));
           this.clearForgotSession();
-          this.router.navigate(['/reset-password']);
+
+          Swal.fire({
+            icon: 'success',
+            title: 'OTP Verified!',
+            text: 'Please reset your password.',
+            timer: 1500,
+            showConfirmButton: false
+          }).then(() => {
+            this.router.navigate(['/reset-password']);
+          });
         },
         error: (err) => {
           this.isLoading = false;
+          const body = this.parseError(err);
           this.hasOtpError = true;
-          this.errorMessage = err.error?.message || 'Invalid OTP. Please try again.';
+          this.errorMessage = body?.errors?.otp?.[0] || body?.message || 'Invalid OTP. Please try again.';
+          this.clearOtpBoxes();
         }
       });
     }
   }
 
-  private parseError(err: any): any {
-    try {
-      return typeof err.error === 'string' ? JSON.parse(err.error) : err.error;
-    } catch {
-      return { message: 'An unexpected error occurred.' };
-    }
-  }
-
-  // ── Resend (template uses resendOtp) ───────────────────────
+  // ── Resend OTP ─────────────────────────────────────────────
 
   resendOtp() {
     this.resendLoading = true;
@@ -214,10 +231,7 @@ export class VerifyOtp implements OnInit, OnDestroy {
       next: () => {
         this.resendLoading = false;
         this.resetTimer();
-        this.otpValues = ['', '', '', '', '', ''];
-        ['otp-0', 'otp-1', 'otp-2', 'otp-3', 'otp-4', 'otp-5'].forEach(id => {
-          (document.getElementById(id) as HTMLInputElement).value = '';
-        });
+        this.clearOtpBoxes();
         Swal.fire({ icon: 'success', title: 'OTP Resent', timer: 1500, showConfirmButton: false });
       },
       error: () => {
@@ -232,21 +246,43 @@ export class VerifyOtp implements OnInit, OnDestroy {
   startResendTimer() {
     this.resendTimer = 60;
     this.resendDisabled = true;
-
     this.timerInterval = setInterval(() => {
       if (--this.resendTimer <= 0) {
         clearInterval(this.timerInterval);
         this.resendDisabled = false;
       }
-      this.cdr.detectChanges();
+      this.cdr.detectChanges(); // ✅ fixes real-time counter not updating
     }, 1000);
   }
 
-  resetTimer() { clearInterval(this.timerInterval); this.startResendTimer(); }
+  resetTimer() {
+    clearInterval(this.timerInterval);
+    this.startResendTimer();
+  }
 
-  ngOnDestroy() { clearInterval(this.timerInterval); }
+  ngOnDestroy() {
+    clearInterval(this.timerInterval);
+  }
 
-  // ── Session Cleanup ────────────────────────────────────────
+  // ── Helpers ────────────────────────────────────────────────
+
+  private clearOtpBoxes() {
+    this.otpValues = ['', '', '', '', '', ''];
+    ['otp-0', 'otp-1', 'otp-2', 'otp-3', 'otp-4', 'otp-5'].forEach(id => {
+      const el = document.getElementById(id) as HTMLInputElement;
+      if (el) el.value = '';
+    });
+    document.getElementById('otp-0')?.focus();
+    this.cdr.detectChanges();
+  }
+
+  private parseError(err: any): any {
+    try {
+      return typeof err.error === 'string' ? JSON.parse(err.error) : err.error;
+    } catch {
+      return { message: 'An unexpected error occurred.' };
+    }
+  }
 
   private clearLoginSession() {
     ['otp_flow', 'login_subflow', 'login_user_id', 'login_username', 'login_mobile']
