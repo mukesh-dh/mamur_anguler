@@ -134,7 +134,7 @@ export class VerifyOtp implements OnInit, OnDestroy {
             this.clearLoginSession();
 
             Swal.fire({ icon: 'success', title: 'OTP Verified!', text: 'Please set your password.', timer: 1500, showConfirmButton: false })
-              .then(() => this.router.navigate(['/set-password']));
+              .then(() => this.router.navigate(['/reset-password']));
           } else {
             localStorage.setItem('token', res.token);
             localStorage.setItem('user', JSON.stringify(res.user));
@@ -232,11 +232,13 @@ export class VerifyOtp implements OnInit, OnDestroy {
   startResendTimer() {
     this.resendTimer = 60;
     this.resendDisabled = true;
+
     this.timerInterval = setInterval(() => {
       if (--this.resendTimer <= 0) {
         clearInterval(this.timerInterval);
         this.resendDisabled = false;
       }
+      this.cdr.detectChanges();
     }, 1000);
   }
 
