@@ -1,0 +1,205 @@
+/* Add these styles for better visual feedback */
+.criteria-item.invalid {
+    color: #888;
+}
+
+.criteria-item.valid {
+    color: #2e7d32;
+    font-weight: 600;
+}
+
+.progress-bar.weak {
+    background: linear-gradient(90deg, #e53935, #ef5350);
+}
+
+.progress-bar.medium {
+    background: linear-gradient(90deg, #fbc02d, #ffee58);
+}
+
+.progress-bar.strong {
+    background: linear-gradient(90deg, #4caf50, #81c784);
+}
+
+/* Progress bar container */
+.progress-container {
+    margin-top: 25px;
+    height: 12px;
+    background: #e0e0e0;
+    border-radius: 8px;
+    overflow: hidden;
+    position: relative;
+}
+
+/* Progress bar fill */
+.progress-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #4caf50, #81c784);
+    border-radius: 8px 0 0 8px;
+    transition: width 0.4s ease;
+}
+
+/* Criteria container */
+.criteria-container {
+    margin-top: 20px;
+    justify-content: space-between;
+    gap: 15px;
+}
+
+.criteria-item {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: #888;
+    user-select: none;
+    cursor: default;
+}
+
+.criteria-item.valid {
+    color: #2e7d32;
+    font-weight: 600;
+}
+
+/* Circle icon */
+.criteria-icon {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid #ccc;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 14px;
+    transition: all 0.3s ease;
+}
+
+.criteria-item.valid .criteria-icon {
+    background: #4caf50;
+    border-color: #4caf50;
+    color: white;
+}
+
+.criteria-item[title]:hover::after {
+    content: attr(title);
+    position: absolute;
+    background: #333;
+    color: #fff;
+    font-size: 12px;
+    padding: 5px 8px;
+    border-radius: 4px;
+    white-space: nowrap;
+    top: -30px;
+    left: 50%;
+    transform: translateX(-50%);
+    pointer-events: none;
+    opacity: 0.9;
+    z-index: 10;
+}
+
+@media (max-width: 520px) {
+    form {
+        width: 100%;
+        padding: 20px;
+    }
+
+    .criteria-container {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .criteria-item {
+        flex: 1 1 45%;
+        font-size: 13px;
+    }
+}
+
+.btn-resend {
+    position: relative;
+}
+
+.btn-resend:disabled {
+    opacity: 1;
+}
+
+.spinner-border {
+    display: none;
+}
+
+.btn-resend.loading .spinner-border {
+    display: inline-block;
+}
+
+.btn-resend.loading .btn-text {
+    display: none;
+}
+
+.otp-digit {
+    text-align: center;
+    font-size: 1.5rem;
+    height: 60px;
+    padding: 0;
+}
+
+.otp-digit::-webkit-outer-spin-button,
+.otp-digit::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.otp-digit {
+    -moz-appearance: textfield;
+}
+
+#otp-error {
+    display: block;
+    text-align: center;
+    color: #dc3545;
+    font-size: 0.875em;
+    margin-top: 0.25rem;
+}
+
+.error-border {
+    border-color: #dc3545 !important;
+}
+
+.btn-resend .btn-text {
+    display: inline-block;
+}
+
+.btn-resend.loading .btn-text {
+    display: inline-block;
+    /* Keep this visible during countdown */
+}
+
+.btn-resend.loading .spinner-border {
+    display: none;
+    /* Hide spinner during countdown */
+}
+
+.btn-resend:disabled {
+    opacity: 0.7;
+    pointer-events: none;
+}
+
+.password-toggle-group {
+    position: relative;
+}
+
+.password-toggle-icon {
+    position: absolute;
+    right: 15px;
+    top: 50%;
+    cursor: pointer;
+    color: #6c757d;
+    z-index: 5;
+}
+
+.is-invalid {
+    border-color: #dc3545 !important;
+}
+
+.password-toggle-icon:hover {
+    color: #495057;
+}

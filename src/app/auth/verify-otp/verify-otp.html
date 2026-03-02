@@ -1,0 +1,83 @@
+<!-- Preloader -->
+<!-- <div class="preloader">
+  <img src="/assets/images/logos/favicon.png" alt="loader" class="lds-ripple img-fluid" />
+</div> -->
+
+<div id="main-wrapper">
+  <div
+    class="position-relative overflow-hidden radial-gradient min-vh-100 w-100 d-flex align-items-center justify-content-center">
+    <div class="d-flex align-items-center justify-content-center w-100">
+      <div class="row justify-content-center w-100">
+        <div class="col-md-8 col-lg-6 col-xxl-3">
+          <div class="card mb-0">
+            <div class="card-body">
+              <!-- After the otp boxes div -->
+              @if (hasOtpError) {
+              <div class="text-danger text-center mt-2 fs-4">
+                {{ errorMessage }}
+              </div>
+              }
+              <a routerLink="/login" class="text-nowrap logo-img text-center d-block mb-4 w-100">
+                <img src="/assets/images/logos/logo-icon.svg" class="dark-logo" alt="Logo-Dark" />
+              </a>
+
+              <div class="mb-4 text-center">
+                <p>We sent a verification code to your mobile. Enter the code from the mobile in the field below.</p>
+                <h6 class="fw-bolder">{{ maskedMobile }}</h6>
+              </div>
+              <form [formGroup]="otpForm" (ngSubmit)="onSubmit()">
+                <div class="mb-3">
+                  <label class="form-label fw-semibold">Type your 6 digits security code</label>
+
+                  <!-- 6 Individual Boxes -->
+                  <div class="d-flex align-items-center justify-content-center gap-2 gap-sm-3">
+                    <input type="text" class="form-control otp-digit" [class.is-invalid]="hasOtpError" maxlength="1"
+                      pattern="[0-9]" inputmode="numeric" autocomplete="off" id="otp-0"
+                      (input)="onDigitInput($event, 0)" (keydown)="onKeyDown($event, 0)" (paste)="onPaste($event)" />
+                    <input type="text" class="form-control otp-digit" [class.is-invalid]="hasOtpError" maxlength="1"
+                      pattern="[0-9]" inputmode="numeric" autocomplete="off" id="otp-1"
+                      (input)="onDigitInput($event, 1)" (keydown)="onKeyDown($event, 1)" (paste)="onPaste($event)" />
+                    <input type="text" class="form-control otp-digit" [class.is-invalid]="hasOtpError" maxlength="1"
+                      pattern="[0-9]" inputmode="numeric" autocomplete="off" id="otp-2"
+                      (input)="onDigitInput($event, 2)" (keydown)="onKeyDown($event, 2)" (paste)="onPaste($event)" />
+                    <input type="text" class="form-control otp-digit" [class.is-invalid]="hasOtpError" maxlength="1"
+                      pattern="[0-9]" inputmode="numeric" autocomplete="off" id="otp-3"
+                      (input)="onDigitInput($event, 3)" (keydown)="onKeyDown($event, 3)" (paste)="onPaste($event)" />
+                    <input type="text" class="form-control otp-digit" [class.is-invalid]="hasOtpError" maxlength="1"
+                      pattern="[0-9]" inputmode="numeric" autocomplete="off" id="otp-4"
+                      (input)="onDigitInput($event, 4)" (keydown)="onKeyDown($event, 4)" (paste)="onPaste($event)" />
+                    <input type="text" class="form-control otp-digit" [class.is-invalid]="hasOtpError" maxlength="1"
+                      pattern="[0-9]" inputmode="numeric" autocomplete="off" id="otp-5"
+                      (input)="onDigitInput($event, 5)" (keydown)="onKeyDown($event, 5)" (paste)="onPaste($event)" />
+                  </div>
+
+                  @if (hasOtpError) {
+                  <div class="invalid-feedback d-block mt-2 text-center">{{ errorMessage }}</div>
+                  }
+                </div>
+
+                <!-- Verify Button -->
+                <button type="submit" class="btn btn-primary w-100 py-8 mb-3" [disabled]="isLoading">
+                  <span class="btn-text" [class.d-none]="isLoading">Verify My Account</span>
+                  <span class="spinner-border spinner-border-sm" [class.d-none]="!isLoading" role="status"></span>
+                </button>
+
+                <!-- Resend -->
+                <div class="d-flex align-items-center justify-content-center">
+                  <p class="fs-4 mb-0 text-dark">Didn't get the code?</p>
+                  <button type="button" class="btn btn-link p-0 ms-2 btn-resend" (click)="resendOtp()"
+                    [disabled]="resendDisabled || resendLoading">
+                    <span class="spinner-border spinner-border-sm" [class.d-none]="!resendLoading" role="status"></span>
+                    <span class="btn-text" [class.d-none]="resendLoading">
+                      {{ resendDisabled ? 'Resend (' + resendTimer + 's)' : 'Resend Code' }}
+                    </span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

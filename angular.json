@@ -21,9 +21,19 @@
                 "input": "public"
               }
             ],
-            "styles": [
-              "src/styles.css"
-            ],
+           "styles": [
+                  "src/styles.css",
+                  "public/assets/css/styles.css",
+                  "public/assets/css/login.css",
+                  "public/assets/css/resetPassword.css"
+                ],
+                "scripts": [
+                      "public/assets/libs/bootstrap/dist/js/bootstrap.bundle.min.js",
+                      "public/assets/libs/simplebar/dist/simplebar.min.js",
+                      "public/assets/js/theme/app.init.js",
+                      "public/assets/js/theme/theme.js",
+                      "public/assets/js/theme/app.min.js"
+                    ],
             "server": "src/main.server.ts",
             "outputMode": "server",
             "ssr": {
@@ -86,5 +96,8 @@
         }
       }
     }
+  },
+  "cli": {
+    "analytics": "f7113c8e-bf80-41e1-9276-412bbc8c2789"
   }
 }

@@ -1,0 +1,76 @@
+.form-control:focus {
+  border-color: #6610f2;
+  box-shadow: 0 0 0 0.2rem rgba(102, 16, 242, 0.25);
+}
+
+.is-invalid {
+  border-color: #dc3545 !important;
+  animation: shake 0.3s ease;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+
+/* OTP digit boxes */
+.otp-digit,
+.form-control.text-center {
+  text-align: center;
+  font-size: 1.5rem !important;
+  height: 60px !important;
+  width: 48px !important;
+  padding: 0 !important;
+  font-weight: 700;
+  -moz-appearance: textfield;
+}
+
+.otp-digit::-webkit-outer-spin-button,
+.otp-digit::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Error state - red border on all boxes */
+.otp-digit.is-invalid,
+.form-control.is-invalid {
+  border-color: #dc3545 !important;
+  animation: shake 0.3s ease;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25%       { transform: translateX(-4px); }
+  75%       { transform: translateX(4px); }
+}
+
+/* Error text below boxes */
+#otp-error {
+  display: block;
+  text-align: center;
+}
+
+/* Resend button */
+.btn-resend:disabled {
+  opacity: 1;
+}
+
+.btn-resend .spinner-border {
+  display: none;
+}
+
+.btn-resend.loading .spinner-border {
+  display: inline-block;
+}
+
+.btn-resend.loading .btn-text {
+  display: none;
+}
+
+/* Focus highlight */
+.form-control:focus {
+  border-color: #5d87ff;
+  box-shadow: 0 0 0 0.2rem rgba(93, 135, 255, 0.25);
+}
