@@ -10,13 +10,12 @@ export class AuthService {
   constructor(private http: HttpClient) { }
 
   checkUser(identifier: string) {
-    return this.http.post<any>(`${this.apiUrl}/check-user`, { identifier: identifier });
+    return this.http.post<any>(`${this.apiUrl}/check-user`, { identifier });
   }
 
   login(username: string, password: string) {
     return this.http.post<any>(`${this.apiUrl}/login`, { identifier: username, password });
   }
-
 
   sendOtp(identifier: string): Observable<any> {
     return this.http.post(`${this.apiUrl}/forgot-password/send-otp`, { identifier });
@@ -38,7 +37,6 @@ export class AuthService {
     return this.http.post(`${this.apiUrl}/verify-otp`, { user_id: userId, otp });
   }
 
-  // Resend for login flow (uses user_id)
   resendLoginOtp(userId: string): Observable<any> {
     return this.http.post(`${this.apiUrl}/resend-otp`, { user_id: userId });
   }
@@ -47,6 +45,14 @@ export class AuthService {
     return this.http.post(`${this.apiUrl}/forgot-password/reset`, {
       user_id: userId,
       reset_token: token,
+      password,
+      password_confirmation
+    });
+  }
+  // Add this new method for flow 1 (no password set)
+  setPassword(userId: string, password: string, password_confirmation: string): Observable<any> {
+    return this.http.post(`${this.apiUrl}/set-password`, {
+      user_id: userId,
       password,
       password_confirmation
     });

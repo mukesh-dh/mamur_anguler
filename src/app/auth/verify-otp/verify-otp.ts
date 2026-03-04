@@ -5,7 +5,6 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth-service';
 import Swal from 'sweetalert2';
 
-
 @Component({
   selector: 'app-verify-otp',
   imports: [ReactiveFormsModule, CommonModule, RouterLink],
@@ -16,6 +15,7 @@ export class VerifyOtp implements OnInit, OnDestroy {
 
   // ── Flow ───────────────────────────────────────────────────
   flow: 'login' | 'forgot-password' = 'forgot-password';
+  subflow: string = '';
   userId: string = '';
   username: string = '';
   maskedMobile: string = '';
@@ -40,21 +40,26 @@ export class VerifyOtp implements OnInit, OnDestroy {
   ) { }
 
   ngOnInit() {
-    this.flow = (sessionStorage.getItem('otp_flow') as 'login' | 'forgot-password')
-      ?? 'forgot-password';
+    this.flow = (sessionStorage.getItem('otp_flow') as 'login' | 'forgot-password') ?? 'forgot-password';
+    this.subflow = sessionStorage.getItem('login_subflow') ?? '';
 
     if (this.flow === 'login') {
       this.userId = sessionStorage.getItem('login_user_id') ?? '';
       this.username = sessionStorage.getItem('login_username') ?? '';
       this.maskedMobile = sessionStorage.getItem('login_mobile') ?? '';
 
-      if (!this.userId) { this.router.navigate(['/login']); return; }
-
+      if (!this.userId) {
+        this.router.navigate(['/login']);
+        return;
+      }
     } else {
       this.username = sessionStorage.getItem('reset_username') ?? '';
       this.maskedMobile = sessionStorage.getItem('reset_mobile') ?? '';
 
-      if (!this.username) { this.router.navigate(['/forgot-password']); return; }
+      if (!this.username) {
+        this.router.navigate(['/forgot-password']);
+        return;
+      }
     }
 
     this.startResendTimer();
@@ -114,74 +119,67 @@ export class VerifyOtp implements OnInit, OnDestroy {
     this.hasOtpError = false;
 
     if (this.flow === 'login') {
-      // ── Login flow ────────────────────────────────────────
       this.authService.verifyLoginOtp(this.userId, otp).subscribe({
         next: (res) => {
           this.isLoading = false;
-          const subflow = sessionStorage.getItem('login_subflow');
 
-          if (subflow === 'active_session') {
+          // ── Flow 3: Active session ─────────────────────────
+          if (this.subflow === 'active_session') {
             localStorage.setItem('token', res.token);
             localStorage.setItem('user', JSON.stringify(res.user));
             this.clearLoginSession();
 
-            Swal.fire({ icon: 'success', title: 'Welcome!', text: 'Login successful.', timer: 1500, showConfirmButton: false })
-              .then(() => this.router.navigate(['/dashboard']));
+            Swal.fire({
+              icon: 'success', title: 'Welcome!', text: 'Login successful.',
+              timer: 1500, showConfirmButton: false
+            }).then(() => this.router.navigate(['/dashboard']));
             return;
           }
 
+          // ── Flow 1: No password set ────────────────────────
+          // verify-otp.ts — replace the no_password block
+          // ── Flow 1: No password set ────────────────────────
           if (res.password_set_required) {
-            sessionStorage.setItem('set_password_user_id', res.user_id);
+            // ✅ API only returns user_id for this flow — no reset_token
+            sessionStorage.setItem('reset_user_id', String(res.user_id));
+            sessionStorage.setItem('password_flow', 'set');   // ← marks it as first-time set
             this.clearLoginSession();
 
-            Swal.fire({ icon: 'success', title: 'OTP Verified!', text: 'Please set your password.', timer: 1500, showConfirmButton: false })
-              .then(() => this.router.navigate(['/reset-password']));
+            Swal.fire({
+              icon: 'success', title: 'OTP Verified!', text: 'Please set your password.',
+              timer: 1500, showConfirmButton: false
+            }).then(() => this.router.navigate(['/reset-password']));
           } else {
+            // Normal login after OTP
             localStorage.setItem('token', res.token);
             localStorage.setItem('user', JSON.stringify(res.user));
             this.clearLoginSession();
 
-            Swal.fire({ icon: 'success', title: 'Welcome!', text: 'Login successful.', timer: 1500, showConfirmButton: false })
-              .then(() => this.router.navigate(['/dashboard']));
+            Swal.fire({
+              icon: 'success', title: 'Welcome!', text: 'Login successful.',
+              timer: 1500, showConfirmButton: false
+            }).then(() => this.router.navigate(['/dashboard']));
           }
         },
         error: (err) => {
           this.isLoading = false;
-
-          try {
-            const body = this.parseError(err);
-            this.hasOtpError = true;
-            this.errorMessage = body?.errors?.otp?.[0] || body?.message || 'Invalid OTP. Please try again.';
-            this.clearOtpBoxes();
-          } catch (e) {
-            Swal.fire({
-              icon: 'error',
-              title: 'Invalid OTP',
-              text: 'OTP verification failed. Please try again.',
-              confirmButtonColor: '#d33'
-            });
-          }
+          const body = this.parseError(err);
+          this.hasOtpError = true;
+          this.errorMessage = body?.errors?.otp?.[0] || body?.message || 'Invalid OTP. Please try again.';
+          this.clearOtpBoxes();
         }
       });
 
     } else {
-      // ── Forgot Password flow ──────────────────────────────
+      // ── Flow 2: Forgot password ────────────────────────────
       this.authService.verifyOtp(this.username, otp).subscribe({
         next: (res) => {
           this.isLoading = false;
 
-          // ── DEV: log raw response so you can confirm field names ──
-          console.log('OTP verify response:', res);
-
-          // Support common API response shapes:
-          // { reset_token, user_id }
-          // { token, id }
-          // { data: { reset_token, user_id } }
           const data = res?.data ?? res;
           const token = data?.reset_token ?? data?.token ?? null;
           const userId = data?.user_id ?? data?.id ?? null;
 
-          // Guard: ensure we received valid values
           if (!token || !userId) {
             console.error('Missing reset_token or user_id in response:', res);
             Swal.fire({
@@ -198,14 +196,9 @@ export class VerifyOtp implements OnInit, OnDestroy {
           this.clearForgotSession();
 
           Swal.fire({
-            icon: 'success',
-            title: 'OTP Verified!',
-            text: 'Please reset your password.',
-            timer: 1500,
-            showConfirmButton: false
-          }).then(() => {
-            this.router.navigate(['/reset-password']);
-          });
+            icon: 'success', title: 'OTP Verified!', text: 'Please reset your password.',
+            timer: 1500, showConfirmButton: false
+          }).then(() => this.router.navigate(['/reset-password']));
         },
         error: (err) => {
           this.isLoading = false;
@@ -251,7 +244,7 @@ export class VerifyOtp implements OnInit, OnDestroy {
         clearInterval(this.timerInterval);
         this.resendDisabled = false;
       }
-      this.cdr.detectChanges(); // ✅ fixes real-time counter not updating
+      this.cdr.detectChanges();
     }, 1000);
   }
 

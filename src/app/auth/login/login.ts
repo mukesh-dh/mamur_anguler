@@ -29,8 +29,6 @@ export class Login {
 
   onUsernameInput(event: Event) {
     const input = event.target as HTMLInputElement;
-
-    // Only allow digits
     input.value = input.value.replace(/\D/g, '').slice(0, 8);
     this.loginForm.get('username')?.setValue(input.value, { emitEvent: false });
 
@@ -49,7 +47,7 @@ export class Login {
         if (res.otp_required) {
           // No password set → OTP sent by API → redirect to verify-otp
           sessionStorage.setItem('login_username', identifier);
-          sessionStorage.setItem('login_user_id', res.user.id);
+          sessionStorage.setItem('login_user_id', String(res.user.id));
           sessionStorage.setItem('login_mobile', res.user.mobile ?? '');
           sessionStorage.setItem('otp_flow', 'login');
           sessionStorage.setItem('login_subflow', 'no_password');
@@ -66,7 +64,7 @@ export class Login {
           });
 
         } else if (res.password_set) {
-          // ✅ Password is set → do nothing, let user type password
+          // Password is set → let user type password
           document.getElementById('exampleInputPassword1')?.focus();
         }
       },
@@ -81,7 +79,6 @@ export class Login {
           confirmButtonColor: '#d33'
         });
 
-        // Clear username so user can retype
         this.loginForm.get('username')?.setValue('');
         document.getElementById('exampleInputEmail1')?.focus();
       }
@@ -115,11 +112,10 @@ export class Login {
             cancelButtonColor: '#d33'
           }).then((result) => {
             if (result.isConfirmed) {
-              // ✅ NOW send the OTP after user confirms
               this.authService.sendSessionOtp(res.user.id).subscribe({
                 next: (otpRes) => {
                   if (otpRes.success) {
-                    sessionStorage.setItem('login_user_id', res.user.id);
+                    sessionStorage.setItem('login_user_id', String(res.user.id));
                     sessionStorage.setItem('login_mobile', res.user.mobile ?? '');
                     sessionStorage.setItem('login_username', this.loginForm.value.username!);
                     sessionStorage.setItem('otp_flow', 'login');
@@ -159,7 +155,7 @@ export class Login {
           return;
         }
 
-        // ✅ Successful login
+        // Successful login
         localStorage.setItem('token', res.token);
         localStorage.setItem('user', JSON.stringify(res.user));
 
@@ -178,7 +174,6 @@ export class Login {
         this.isLoading = false;
         const body = typeof err.error === 'string' ? JSON.parse(err.error) : err.error;
 
-        // Account locked
         if (err.status === 423) {
           Swal.fire({
             icon: 'error',

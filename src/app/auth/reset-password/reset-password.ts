@@ -5,7 +5,6 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth-service';
 import Swal from 'sweetalert2';
 
-
 @Component({
   selector: 'app-reset-password',
   imports: [CommonModule, ReactiveFormsModule, RouterLink],
@@ -36,13 +35,18 @@ export class ResetPassword implements OnInit {
   constructor(private authService: AuthService, private router: Router) { }
 
   ngOnInit() {
-    // Guard: redirect if no token
-    if (!sessionStorage.getItem('reset_token')) {
+    const userId = sessionStorage.getItem('reset_user_id');
+    const token = sessionStorage.getItem('reset_token');
+    const flowType = sessionStorage.getItem('password_flow'); // 'set' | 'reset' | null
+
+    // 'set' flow only needs userId, 'reset' flow needs both
+    const isSetFlow = flowType === 'set';
+
+    if (!userId || (!isSetFlow && !token)) {
       this.router.navigate(['/forgot-password']);
       return;
     }
 
-    // Validate password on every keystroke
     this.passwordForm.get('password')?.valueChanges.subscribe(value => {
       this.validatePassword(value ?? '');
     });
@@ -80,74 +84,55 @@ export class ResetPassword implements OnInit {
 
   onSubmit() {
     this.passwordForm.markAllAsTouched();
-
     if (this.passwordForm.invalid) return;
 
     if (!this.allCriteriaMet) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'Weak Password',
-        text: 'Please ensure your password meets all the criteria.',
-        confirmButtonColor: '#3085d6'
-      });
+      Swal.fire({ icon: 'warning', title: 'Weak Password', text: 'Please ensure your password meets all the criteria.', confirmButtonColor: '#3085d6' });
       return;
     }
 
     if (this.passwordMismatch) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'Mismatch',
-        text: 'Passwords do not match. Please correct and try again.',
-        confirmButtonColor: '#3085d6'
-      });
+      Swal.fire({ icon: 'warning', title: 'Mismatch', text: 'Passwords do not match.', confirmButtonColor: '#3085d6' });
       return;
     }
 
     this.isLoading = true;
 
-    const token = sessionStorage.getItem('reset_token')!;
     const userId = sessionStorage.getItem('reset_user_id')!;
+    const token = sessionStorage.getItem('reset_token')!;
+    const flowType = sessionStorage.getItem('password_flow');
     const password = this.passwordForm.value.password!;
     const password_confirmation = this.passwordForm.value.password_confirmation!;
 
-    this.authService.resetPassword(userId, token, password, password_confirmation).subscribe({
+    // ✅ Choose API call based on flow
+    const request$ = flowType === 'set'
+      ? this.authService.setPassword(userId, password, password_confirmation)        // Flow 1
+      : this.authService.resetPassword(userId, token, password, password_confirmation); // Flow 2
+
+    request$.subscribe({
       next: () => {
         this.isLoading = false;
 
-        // Clear session
-        sessionStorage.removeItem('reset_token');
-        sessionStorage.removeItem('reset_user_id');
-        sessionStorage.removeItem('reset_username');
-        sessionStorage.removeItem('reset_mobile');
+        // Clear all possible session keys
+        ['reset_token', 'reset_user_id', 'reset_username', 'reset_mobile',
+          'set_password_user_id', 'password_flow']
+          .forEach(key => sessionStorage.removeItem(key));
 
         Swal.fire({
           icon: 'success',
-          title: 'Password Reset Successful!',
+          title: flowType === 'set' ? 'Password Set!' : 'Password Reset!',
           text: 'Your password has been updated. Redirecting to login...',
           timer: 2000,
           timerProgressBar: true,
           showConfirmButton: false
-        }).then(() => {
-          this.router.navigate(['/login']);
-        });
+        }).then(() => this.router.navigate(['/login']));
       },
       error: (err) => {
         this.isLoading = false;
+        const errorBody = typeof err.error === 'string' ? JSON.parse(err.error) : err.error;
+        const message = errorBody?.errors?.password?.[0] || errorBody?.message || 'Failed. Please try again.';
 
-        const errorBody = typeof err.error === 'string'
-          ? JSON.parse(err.error)
-          : err.error;
-
-        const message = errorBody?.errors?.password?.[0] ||
-          errorBody?.message ||
-          'Failed to reset password. Please try again.';
-
-        Swal.fire({
-          icon: 'error',
-          title: 'Reset Failed',
-          text: message,
-          confirmButtonColor: '#d33'
-        });
+        Swal.fire({ icon: 'error', title: 'Failed', text: message, confirmButtonColor: '#d33' });
       }
     });
   }
