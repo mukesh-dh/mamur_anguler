@@ -1,15 +1,23 @@
+import { inject, PLATFORM_ID } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { inject } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 
-export const authGuard: CanActivateFn = (route, state) => {
+export const authGuard: CanActivateFn = () => {
   const router = inject(Router);
+  const platformId = inject(PLATFORM_ID);
 
-  const token = localStorage.getItem('token'); // or your login flag
+  if (!isPlatformBrowser(platformId)) {
+    return false;
+  }
+
+  const token = localStorage.getItem('token');
+
+  console.log('AuthGuard check - token:', token);
 
   if (token) {
     return true;
-  } else {
-    router.navigate(['/login']);
-    return false;
   }
+
+  router.navigate(['/login']);
+  return false;
 };

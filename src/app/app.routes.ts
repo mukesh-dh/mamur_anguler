@@ -16,6 +16,8 @@ export const routes: Routes = [
   { path: 'reset-password', component: ResetPassword },
   { path: 'check-user', component: Login },
 
-  // admin routes (to be implemented later)
+
   { path: 'dashboard', component: Dashboard, canActivate: [authGuard] },
+
+  { path: '**', redirectTo: 'login' }
 ];
